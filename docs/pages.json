@@ -1,0 +1,32 @@
+[
+  {
+    "pageKey": "Home",
+    "title": "首页",
+    "url": "/"
+  },
+  {
+    "pageKey": "Admin",
+    "title": "管理后台",
+    "url": "/admin"
+  },
+  {
+    "pageKey": "Favorites",
+    "title": "我的收藏",
+    "url": "/favorites"
+  },
+  {
+    "pageKey": "Login",
+    "title": "登录",
+    "url": "/login"
+  },
+  {
+    "pageKey": "Profile",
+    "title": "个人中心",
+    "url": "/profile"
+  },
+  {
+    "pageKey": "VideoPlayer",
+    "title": "视频播放",
+    "url": "/video/:id"
+  }
+]

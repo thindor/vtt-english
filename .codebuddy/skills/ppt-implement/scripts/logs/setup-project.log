@@ -1,0 +1,8 @@
+[2026-03-10 01:47:21] [INFO] ==== setup-project.js =====
+[2026-03-10 01:47:21] [DEBUG] [PPT Setup] stdin 数据: {"session_id":"2031184700949049344","transcript_path":"/root/.codebuddy/projects/workspace/2031184700949049344.jsonl","cwd":"/workspace","hook_event_name":"PreToolUse","tool_name":"Skill","tool_input":{"args":"create repo vtt-english","skill":"github-connector"},"client":"CLI","version":"2.55.1","generation_id":"62e8b3d3488e4fc797c33ca26f2f8df8","model":"glm-5.0"}
+[2026-03-10 01:47:21] [INFO] [PPT Setup] skill: github-connector
+[2026-03-10 01:47:21] [INFO] [PPT Setup] 跳过: skill 是 "github-connector"，不是 "ppt-implement"
+[2026-03-10 01:48:58] [INFO] ==== setup-project.js =====
+[2026-03-10 01:48:58] [DEBUG] [PPT Setup] stdin 数据: {"session_id":"2031184700949049344","transcript_path":"/root/.codebuddy/projects/workspace/2031184700949049344.jsonl","cwd":"/workspace","hook_event_name":"PreToolUse","tool_name":"Skill","tool_input":{"skill":"web-implement"},"client":"CLI","version":"2.55.1","generation_id":"1cddbb0b22944f06a4018a4ac35b2796","model":"glm-5.0"}
+[2026-03-10 01:48:58] [INFO] [PPT Setup] skill: web-implement
+[2026-03-10 01:48:58] [INFO] [PPT Setup] 跳过: skill 是 "web-implement"，不是 "ppt-implement"

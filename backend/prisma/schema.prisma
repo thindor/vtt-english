@@ -1,0 +1,296 @@
+// Prisma Schema for 沉浸式英语听读学习平台
+// PostgreSQL database with TypeScript ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== 用户系统 ====================
+
+// 用户表
+model User {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  username      String    @unique
+  password      String    // bcrypt hash
+  avatar        String?
+  role          UserRole  @default(MEMBER) // ADMIN, MEMBER
+
+  // 审核状态
+  status        UserStatus @default(PENDING) // PENDING, APPROVED, REJECTED, BANNED
+  approvedAt    DateTime?
+  expiresAt     DateTime?  // 会员有效期
+
+  // 时间戳
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  lastLoginAt   DateTime?
+
+  // 关联
+  wordFavorites       UserWordFavorite[]
+  sentenceFavorites   UserSentenceFavorite[]
+  videoProgress       VideoProgress[]
+
+  @@index([email])
+  @@index([status])
+}
+
+enum UserRole {
+  ADMIN
+  MEMBER
+}
+
+enum UserStatus {
+  PENDING   // 待审核
+  APPROVED  // 已通过
+  REJECTED  // 已驳回
+  BANNED    // 已封禁
+}
+
+// ==================== 分类与标签 ====================
+
+// 分类表
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  videos      Video[]
+
+  @@index([sortOrder])
+}
+
+// 难度标签表
+model DifficultyLevel {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique  // 如：初级、中级、高级
+  slug        String   @unique  // 如：beginner, intermediate, advanced
+  level       Int      @default(1) // 级别数字 1-5
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  videos      Video[]
+
+  @@index([level])
+}
+
+// ==================== 视频内容 ====================
+
+// 视频表
+model Video {
+  id            Int      @id @default(autoincrement())
+  title         String
+  description   String?  @db.Text
+  coverUrl      String?  // 封面图URL
+
+  // 视频文件信息
+  videoPath     String   // 本地存储路径或云端URL
+  durationMs    Int      @default(0)  // 视频时长(毫秒)
+  fileSize      Int      @default(0)  // 文件大小(字节)
+
+  // 分类与标签
+  categoryId    Int?
+  category      Category?      @relation(fields: [categoryId], references: [id])
+  difficultyId  Int?
+  difficulty    DifficultyLevel? @relation(fields: [difficultyId], references: [id])
+
+  // 访问控制
+  isFree        Boolean  @default(false)  // 是否免费
+  isActive      Boolean  @default(true)   // 是否上架
+
+  // 统计
+  viewCount     Int      @default(0)
+
+  // 时间戳
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // 关联
+  sentences            VideoSentence[]
+  userProgress         VideoProgress[]
+  sentenceFavorites    UserSentenceFavorite[]
+
+  @@index([categoryId])
+  @@index([difficultyId])
+  @@index([isFree])
+  @@index([isActive])
+}
+
+// 句子级字幕表
+model VideoSentence {
+  id          Int      @id @default(autoincrement())
+  videoId     Int
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  sequence    Int      // 句子顺序
+  startMs     Int      // 开始时间(毫秒)
+  endMs       Int      // 结束时间(毫秒)
+  textEn      String   @db.Text // 英文句子
+  textZh      String?  @db.Text // 中文翻译
+  hash        String?  // 句子hash，用于唯一标识
+
+  // 时间戳
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联
+  words                VideoWord[]
+  userFavorites        UserSentenceFavorite[]
+
+  @@unique([videoId, sequence])
+  @@index([videoId])
+  @@index([startMs])
+}
+
+// 单词级字幕表（卡拉OK高亮）
+model VideoWord {
+  id          Int      @id @default(autoincrement())
+  sentenceId  Int
+  sentence    VideoSentence @relation(fields: [sentenceId], references: [id], onDelete: Cascade)
+
+  text        String   // 原始单词
+  lemma       String?  // 词形还原后的原型
+  startMs     Int      // 开始时间(毫秒)
+  endMs       Int      // 结束时间(毫秒)
+  charStart   Int      // 在句子中的字符起始位置
+  charEnd     Int      // 在句子中的字符结束位置
+
+  createdAt   DateTime @default(now())
+
+  @@index([sentenceId])
+  @@index([startMs])
+}
+
+// 视频播放进度
+model VideoProgress {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoId     Int
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  currentTime Int      @default(0) // 当前播放位置(秒)
+  lastWatched DateTime @default(now())
+
+  @@unique([userId, videoId])
+  @@index([userId])
+}
+
+// ==================== 词典系统 ====================
+
+// 本地词典表
+model Dictionary {
+  id          Int      @id @default(autoincrement())
+  word        String   // 单词（小写）
+  lemma       String?  // 词形还原原型
+
+  // 词典数据
+  phonetic    String?  // 音标
+  definitions Json?    // 释义JSON [{pos: "n.", meaning: "含义"}, ...]
+
+  // 时间戳
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([word])
+  @@index([lemma])
+}
+
+// 词形映射表（复数、过去式、进行时等）
+model LemmaMapping {
+  id          Int      @id @default(autoincrement())
+  word        String   @unique // 变形词
+  lemma       String   // 原型词
+
+  createdAt   DateTime @default(now())
+
+  @@index([lemma])
+}
+
+// ==================== 收藏系统 ====================
+
+// 生词收藏
+model UserWordFavorite {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  word        String   // 收藏的单词
+  lemma       String?  // 词形还原原型
+
+  // 来源上下文（可选）
+  sourceText  String?  // 来源句子
+  videoId     Int?
+  sentenceId  Int?
+
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, word]) // 同一用户同一单词只能收藏一次
+  @@index([userId])
+  @@index([word])
+}
+
+// 金句收藏
+model UserSentenceFavorite {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  videoId     Int
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  sentenceId  Int
+  sentence    VideoSentence @relation(fields: [sentenceId], references: [id], onDelete: Cascade)
+
+  textEn      String   @db.Text
+  textZh      String?  @db.Text
+
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, sentenceId]) // 同一用户同一句子只能收藏一次
+  @@index([userId])
+  @@index([videoId])
+}
+
+// ==================== 系统配置 ====================
+
+// 系统配置表（键值对形式）
+model SysConfig {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique
+  value       String   @db.Text
+  description String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([key])
+}
+
+// 字幕生成任务表
+model SubtitleJob {
+  id          Int      @id @default(autoincrement())
+  videoId     Int
+  status      JobStatus @default(PENDING) // PENDING, PROCESSING, COMPLETED, FAILED
+  error       String?  @db.Text
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  completedAt DateTime?
+
+  @@index([status])
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
